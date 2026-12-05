@@ -3,150 +3,235 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sales Shipment Details (Read-Only)</title>
+  <title>Shipment QR Viewer — Read-Only</title>
   <style>
-    body { font-family: 'Segoe UI', Arial, sans-serif; background: #f3f6fa; margin: 0; padding: 14px; color: #1e293b; }
-    .container { max-width: 720px; margin: auto; background: #fff; border-radius: 12px; padding: 18px; box-shadow: 0 3px 12px rgba(0,0,0,0.08); }
-    .badge { display: inline-block; background: #dbeafe; color: #1d4ed8; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; margin-bottom: 8px; }
-    h2 { margin: 0 0 14px 0; font-size: 20px; }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; background: #f8fafc; padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 16px; }
-    .field-label { font-size: 12px; color: #64748b; }
-    .field-val { font-size: 14px; font-weight: 600; margin-top: 2px; word-break: break-word; }
-    .full { grid-column: 1 / -1; }
-    h3 { margin: 12px 0 8px 0; font-size: 15px; }
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { border: 1px solid #e2e8f0; padding: 8px; text-align: left; }
-    th { background: #f1f5f9; font-weight: 600; }
-    .num { text-align: right; }
-    .err { color: #b91c1c; font-weight: 600; }
-    @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f5f5f0;
+      color: #1f2924;
+      margin: 0;
+      padding: 20px;
+    }
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+    }
+    .header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    .badge {
+      background: #2c4c3b;
+      color: #fff;
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .lookup-form {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    input {
+      flex: 1;
+      padding: 10px 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 15px;
+    }
+    button {
+      padding: 10px 18px;
+      background: #2c4c3b;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    .status {
+      padding: 12px 14px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      display: none;
+    }
+    .status.error {
+      display: block;
+      background: #fef2f2;
+      color: #991b1b;
+      border: 1px solid #fecaca;
+    }
+    .status.info {
+      display: block;
+      background: #f0fdf4;
+      color: #166534;
+      border: 1px solid #bbf7d0;
+    }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+    .meta-card {
+      background: #f8faf9;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid #e5e7eb;
+    }
+    .meta-label {
+      font-size: 12px;
+      color: #6b7280;
+    }
+    .meta-value {
+      font-size: 15px;
+      font-weight: 600;
+      margin-top: 4px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    th {
+      background: #f1f5f3;
+    }
   </style>
 </head>
 <body>
   <div class="container">
-    <span class="badge">READ-ONLY SHIPMENT VIEW</span>
-    <h2 id="shptNo">Shipment No.: -</h2>
-
-    <div class="grid">
-      <div><div class="field-label">Posting Date</div><div class="field-val" id="postingDate">-</div></div>
-      <div><div class="field-label">Shipment Date</div><div class="field-val" id="shipmentDate">-</div></div>
-      <div><div class="field-label">Order No.</div><div class="field-val" id="orderNo">-</div></div>
-      <div><div class="field-label">Customer</div><div class="field-val" id="customerName">-</div></div>
-      <div class="full"><div class="field-label">Shipping Address</div><div class="field-val" id="shippingAddress">-</div></div>
+    <div class="header-bar">
+      <h2>Shipment QR Viewer</h2>
+      <span class="badge">READ-ONLY</span>
     </div>
 
-    <h3>Shipped Items</h3>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Item Code</th>
-            <th>Description</th>
-            <th>Location</th>
-            <th>Bin</th>
-            <th class="num">Qty</th>
-          </tr>
-        </thead>
-        <tbody id="linesBody">
-          <tr><td colspan="5">Loading shipment lines...</td></tr>
-        </tbody>
-      </table>
+    <form id="lookupForm" class="lookup-form">
+      <input id="shptInput" type="text" placeholder="Enter Shipment No. (e.g. SSHPT/26-27/000010)" required />
+      <button type="submit">Look up shipment</button>
+    </form>
+
+    <div id="statusBox" class="status"></div>
+
+    <div id="resultSection" style="display: none;">
+      <h3>Shipment Details</h3>
+      <div id="headerGrid" class="meta-grid"></div>
+
+      <h3>Item Lines</h3>
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Item Code</th>
+              <th>Description</th>
+              <th>Location</th>
+              <th>Bin</th>
+              <th>Quantity</th>
+              <th>UOM</th>
+            </tr>
+          </thead>
+          <tbody id="linesBody"></tbody>
+        </table>
+      </div>
     </div>
   </div>
 
   <script>
-    // Apna public endpoint / Power Automate trigger URL yahan set karein:
-    const API_ENDPOINT_URL = '';
+    const form = document.getElementById('lookupForm');
+    const input = document.getElementById('shptInput');
+    const statusBox = document.getElementById('statusBox');
+    const resultSection = document.getElementById('resultSection');
+    const headerGrid = document.getElementById('headerGrid');
+    const linesBody = document.getElementById('linesBody');
 
-    const params = new URLSearchParams(window.location.search);
-    const shptNo = (params.get('shptNo') || '').trim();
-
-    function formatAddress(h) {
-      return [h.shipToName, h.shipToAddress, h.shipToAddress2, h.shipToCity, h.shipToPostCode, h.shipToCountry]
-        .filter(Boolean)
-        .join(', ') || '-';
+    function setStatus(type, msg) {
+      statusBox.className = `status ${type}`;
+      statusBox.textContent = msg;
     }
 
-    function renderShipment(data) {
-      const h = data.header || {};
-      const lines = Array.isArray(data.lines) ? data.lines : [];
-
-      document.getElementById('shptNo').textContent = `Shipment No.: ${h.shipmentNo || shptNo || '-'}`;
-      document.getElementById('postingDate').textContent = h.postingDate || '-';
-      document.getElementById('shipmentDate').textContent = h.shipmentDate || '-';
-      document.getElementById('orderNo').textContent = h.orderNo || '-';
-      document.getElementById('customerName').textContent = h.customerName || '-';
-      document.getElementById('shippingAddress').textContent = formatAddress(h);
-
-      const tbody = document.getElementById('linesBody');
-      if (lines.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5">No shipped item lines found.</td></tr>';
-        return;
-      }
-
-      tbody.innerHTML = lines.map(line => `
-        <tr>
-          <td>${escapeHtml(line.itemCode || '')}</td>
-          <td>${escapeHtml(line.description || '')}</td>
-          <td>${escapeHtml(line.locationCode || '-')}</td>
-          <td>${escapeHtml(line.binCode || '-')}</td>
-          <td class="num">${escapeHtml(String(line.quantity ?? ''))} ${escapeHtml(line.unitOfMeasure || '')}</td>
-        </tr>
-      `).join('');
+    function clearStatus() {
+      statusBox.className = 'status';
+      statusBox.textContent = '';
     }
 
-    function escapeHtml(str) {
-      return str
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    async function loadData() {
-      if (params.get('sample') === '1') {
-        renderShipment({
-          header: {
-            shipmentNo: 'SSHPT/26-27/000010',
-            postingDate: '15-10-2026',
-            shipmentDate: '15-10-2026',
-            orderNo: 'SUPP/26-27/0097',
-            customerName: 'Maruti Suzuki India Limited',
-            shipToName: 'Maruti Suzuki India Limited',
-            shipToAddress: 'Plot 1, Nelson Mandela Marg',
-            shipToCity: 'New Delhi',
-            shipToPostCode: '110070',
-            shipToCountry: 'IN'
-          },
-          lines: [
-            { itemCode: 'ITM-1001', description: 'Brake Assembly Unit', locationCode: 'UNIT-1', binCode: 'BIN-A01', quantity: 25, unitOfMeasure: 'PCS' }
-          ]
-        });
-        return;
-      }
-
-      document.getElementById('shptNo').textContent = shptNo ? `Shipment No.: ${shptNo}` : 'Shipment No.: -';
-
-      if (!shptNo || !API_ENDPOINT_URL) {
-        document.getElementById('linesBody').innerHTML =
-          '<tr><td colspan="5" class="err">Shipment No. or API endpoint not configured.</td></tr>';
-        return;
-      }
+    async function loadShipment(shptNo) {
+      if (!shptNo) return;
+      input.value = shptNo;
+      resultSection.style.display = 'none';
+      setStatus('info', `Loading shipment ${shptNo}...`);
 
       try {
-        const sep = API_ENDPOINT_URL.includes('?') ? '&' : '?';
-        const res = await fetch(`${API_ENDPOINT_URL}${sep}shptNo=${encodeURIComponent(shptNo)}`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const json = await res.json();
-        renderShipment(json);
+        const res = await fetch(`/.netlify/functions/get-shipment?shptNo=${encodeURIComponent(shptNo)}`);
+        const data = await res.json();
+
+        if (!res.ok) {
+          setStatus('error', data.error || 'Could not load shipment.');
+          return;
+        }
+
+        clearStatus();
+        const h = data.header;
+        const shippingAddress = [
+          h.shipToName,
+          h.shipToAddress,
+          h.shipToAddress2,
+          h.shipToCity,
+          h.shipToPostCode,
+          h.shipToCountry
+        ].filter(Boolean).join(', ');
+
+        headerGrid.innerHTML = `
+          <div class="meta-card"><div class="meta-label">Shipment No.</div><div class="meta-value">${h.shipmentNo || '-'}</div></div>
+          <div class="meta-card"><div class="meta-label">Customer</div><div class="meta-value">${h.customerName || '-'}</div></div>
+          <div class="meta-card"><div class="meta-label">Order No.</div><div class="meta-value">${h.orderNo || '-'}</div></div>
+          <div class="meta-card"><div class="meta-label">Shipping Address</div><div class="meta-value">${shippingAddress || '-'}</div></div>
+          <div class="meta-card"><div class="meta-label">Posting Date</div><div class="meta-value">${h.postingDate || '-'}</div></div>
+          <div class="meta-card"><div class="meta-label">Shipment Date</div><div class="meta-value">${h.shipmentDate || '-'}</div></div>
+        `;
+
+        linesBody.innerHTML = '';
+        if (!data.lines.length) {
+          linesBody.innerHTML = '<tr><td colspan="6">No item lines found.</td></tr>';
+        } else {
+          data.lines.forEach((line) => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+              <td>${line.itemCode || '-'}</td>
+              <td>${line.description || '-'}</td>
+              <td>${line.locationCode || '-'}</td>
+              <td>${line.binCode || '-'}</td>
+              <td>${line.quantity ?? '-'}</td>
+              <td>${line.unitOfMeasure || '-'}</td>
+            `;
+            linesBody.appendChild(tr);
+          });
+        }
+
+        resultSection.style.display = 'block';
       } catch (err) {
-        document.getElementById('linesBody').innerHTML =
-          `<tr><td colspan="5" class="err">Failed to load shipment details (${escapeHtml(err.message)}).</td></tr>`;
+        setStatus('error', 'Network error while fetching shipment details.');
       }
     }
 
-    loadData();
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      loadShipment(input.value.trim());
+    });
+
+    const params = new URLSearchParams(window.location.search);
+    const initialShpt = params.get('shptNo');
+    if (initialShpt) {
+      loadShipment(initialShpt);
+    }
   </script>
 </body>
 </html>
