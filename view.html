@@ -6,18 +6,20 @@
   <title>Sales Shipment Details (Read-Only)</title>
   <style>
     body { font-family: 'Segoe UI', Arial, sans-serif; background: #f3f6fa; margin: 0; padding: 14px; color: #1e293b; }
-    .container { max-width: 680px; margin: auto; background: #fff; border-radius: 12px; padding: 18px; box-shadow: 0 3px 12px rgba(0,0,0,0.08); }
+    .container { max-width: 720px; margin: auto; background: #fff; border-radius: 12px; padding: 18px; box-shadow: 0 3px 12px rgba(0,0,0,0.08); }
     .badge { display: inline-block; background: #dbeafe; color: #1d4ed8; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; margin-bottom: 8px; }
     h2 { margin: 0 0 14px 0; font-size: 20px; }
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; background: #f8fafc; padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 16px; }
     .field-label { font-size: 12px; color: #64748b; }
-    .field-val { font-size: 14px; font-weight: 600; margin-top: 2px; }
+    .field-val { font-size: 14px; font-weight: 600; margin-top: 2px; word-break: break-word; }
     .full { grid-column: 1 / -1; }
     h3 { margin: 12px 0 8px 0; font-size: 15px; }
+    .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th, td { border: 1px solid #e2e8f0; padding: 8px; text-align: left; }
     th { background: #f1f5f9; font-weight: 600; }
     .num { text-align: right; }
+    .err { color: #b91c1c; font-weight: 600; }
     @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } }
   </style>
 </head>
@@ -35,46 +37,116 @@
     </div>
 
     <h3>Shipped Items</h3>
-    <table>
-      <thead>
-        <tr>
-          <th>Item Code</th>
-          <th>Description</th>
-          <th>Location</th>
-          <th>Bin</th>
-          <th class="num">Qty</th>
-        </tr>
-      </thead>
-      <tbody id="linesBody">
-        <tr><td colspan="5">Loading shipment lines...</td></tr>
-      </tbody>
-    </table>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Item Code</th>
+            <th>Description</th>
+            <th>Location</th>
+            <th>Bin</th>
+            <th class="num">Qty</th>
+          </tr>
+        </thead>
+        <tbody id="linesBody">
+          <tr><td colspan="5">Loading shipment lines...</td></tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 
   <script>
-    const params = new URLSearchParams(window.location.search);
-    const shptNo = params.get('shptNo') || '';
-    document.getElementById('shptNo').textContent = shptNo ? `Shipment No.: ${shptNo}` : 'Shipment No.: -';
+    // Apna public endpoint / Power Automate trigger URL yahan set karein:
+    const API_ENDPOINT_URL = '';
 
-    // Yahan aap apne backend/JSON endpoint se shipment header + lines fetch karke bind kar sakte hain
-    // Example sample preview jab query mein ?sample=1 ho:
-    if (params.get('sample') === '1') {
-      document.getElementById('shptNo').textContent = 'Shipment No.: SSHPT/26-27/000010';
-      document.getElementById('postingDate').textContent = '15-10-2026';
-      document.getElementById('shipmentDate').textContent = '15-10-2026';
-      document.getElementById('orderNo').textContent = 'SUPP/26-27/0097';
-      document.getElementById('customerName').textContent = 'Maruti Suzuki India Limited';
-      document.getElementById('shippingAddress').textContent = 'Plot 1, Nelson Mandela Marg, Vasant Kunj, New Delhi';
-      document.getElementById('linesBody').innerHTML = `
-        <tr>
-          <td>ITM-1001</td>
-          <td>Brake Assembly Unit</td>
-          <td>UNIT-1</td>
-          <td>BIN-A01</td>
-          <td class="num">25</td>
-        </tr>
-      `;
+    const params = new URLSearchParams(window.location.search);
+    const shptNo = (params.get('shptNo') || '').trim();
+
+    function formatAddress(h) {
+      return [h.shipToName, h.shipToAddress, h.shipToAddress2, h.shipToCity, h.shipToPostCode, h.shipToCountry]
+        .filter(Boolean)
+        .join(', ') || '-';
     }
+
+    function renderShipment(data) {
+      const h = data.header || {};
+      const lines = Array.isArray(data.lines) ? data.lines : [];
+
+      document.getElementById('shptNo').textContent = `Shipment No.: ${h.shipmentNo || shptNo || '-'}`;
+      document.getElementById('postingDate').textContent = h.postingDate || '-';
+      document.getElementById('shipmentDate').textContent = h.shipmentDate || '-';
+      document.getElementById('orderNo').textContent = h.orderNo || '-';
+      document.getElementById('customerName').textContent = h.customerName || '-';
+      document.getElementById('shippingAddress').textContent = formatAddress(h);
+
+      const tbody = document.getElementById('linesBody');
+      if (lines.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5">No shipped item lines found.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = lines.map(line => `
+        <tr>
+          <td>${escapeHtml(line.itemCode || '')}</td>
+          <td>${escapeHtml(line.description || '')}</td>
+          <td>${escapeHtml(line.locationCode || '-')}</td>
+          <td>${escapeHtml(line.binCode || '-')}</td>
+          <td class="num">${escapeHtml(String(line.quantity ?? ''))} ${escapeHtml(line.unitOfMeasure || '')}</td>
+        </tr>
+      `).join('');
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    async function loadData() {
+      if (params.get('sample') === '1') {
+        renderShipment({
+          header: {
+            shipmentNo: 'SSHPT/26-27/000010',
+            postingDate: '15-10-2026',
+            shipmentDate: '15-10-2026',
+            orderNo: 'SUPP/26-27/0097',
+            customerName: 'Maruti Suzuki India Limited',
+            shipToName: 'Maruti Suzuki India Limited',
+            shipToAddress: 'Plot 1, Nelson Mandela Marg',
+            shipToCity: 'New Delhi',
+            shipToPostCode: '110070',
+            shipToCountry: 'IN'
+          },
+          lines: [
+            { itemCode: 'ITM-1001', description: 'Brake Assembly Unit', locationCode: 'UNIT-1', binCode: 'BIN-A01', quantity: 25, unitOfMeasure: 'PCS' }
+          ]
+        });
+        return;
+      }
+
+      document.getElementById('shptNo').textContent = shptNo ? `Shipment No.: ${shptNo}` : 'Shipment No.: -';
+
+      if (!shptNo || !API_ENDPOINT_URL) {
+        document.getElementById('linesBody').innerHTML =
+          '<tr><td colspan="5" class="err">Shipment No. or API endpoint not configured.</td></tr>';
+        return;
+      }
+
+      try {
+        const sep = API_ENDPOINT_URL.includes('?') ? '&' : '?';
+        const res = await fetch(`${API_ENDPOINT_URL}${sep}shptNo=${encodeURIComponent(shptNo)}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        renderShipment(json);
+      } catch (err) {
+        document.getElementById('linesBody').innerHTML =
+          `<tr><td colspan="5" class="err">Failed to load shipment details (${escapeHtml(err.message)}).</td></tr>`;
+      }
+    }
+
+    loadData();
   </script>
 </body>
 </html>
