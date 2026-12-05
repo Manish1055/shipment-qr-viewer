@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sales Shipment Details (Read-Only)</title>
+  <style>
+    body { font-family: 'Segoe UI', Arial, sans-serif; background: #f3f6fa; margin: 0; padding: 14px; color: #1e293b; }
+    .container { max-width: 680px; margin: auto; background: #fff; border-radius: 12px; padding: 18px; box-shadow: 0 3px 12px rgba(0,0,0,0.08); }
+    .badge { display: inline-block; background: #dbeafe; color: #1d4ed8; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; margin-bottom: 8px; }
+    h2 { margin: 0 0 14px 0; font-size: 20px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; background: #f8fafc; padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 16px; }
+    .field-label { font-size: 12px; color: #64748b; }
+    .field-val { font-size: 14px; font-weight: 600; margin-top: 2px; }
+    .full { grid-column: 1 / -1; }
+    h3 { margin: 12px 0 8px 0; font-size: 15px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border: 1px solid #e2e8f0; padding: 8px; text-align: left; }
+    th { background: #f1f5f9; font-weight: 600; }
+    .num { text-align: right; }
+    @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <span class="badge">READ-ONLY SHIPMENT VIEW</span>
+    <h2 id="shptNo">Shipment No.: -</h2>
+
+    <div class="grid">
+      <div><div class="field-label">Posting Date</div><div class="field-val" id="postingDate">-</div></div>
+      <div><div class="field-label">Shipment Date</div><div class="field-val" id="shipmentDate">-</div></div>
+      <div><div class="field-label">Order No.</div><div class="field-val" id="orderNo">-</div></div>
+      <div><div class="field-label">Customer</div><div class="field-val" id="customerName">-</div></div>
+      <div class="full"><div class="field-label">Shipping Address</div><div class="field-val" id="shippingAddress">-</div></div>
+    </div>
+
+    <h3>Shipped Items</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Item Code</th>
+          <th>Description</th>
+          <th>Location</th>
+          <th>Bin</th>
+          <th class="num">Qty</th>
+        </tr>
+      </thead>
+      <tbody id="linesBody">
+        <tr><td colspan="5">Loading shipment lines...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const shptNo = params.get('shptNo') || '';
+    document.getElementById('shptNo').textContent = shptNo ? `Shipment No.: ${shptNo}` : 'Shipment No.: -';
+
+    // Yahan aap apne backend/JSON endpoint se shipment header + lines fetch karke bind kar sakte hain
+    // Example sample preview jab query mein ?sample=1 ho:
+    if (params.get('sample') === '1') {
+      document.getElementById('shptNo').textContent = 'Shipment No.: SSHPT/26-27/000010';
+      document.getElementById('postingDate').textContent = '15-10-2026';
+      document.getElementById('shipmentDate').textContent = '15-10-2026';
+      document.getElementById('orderNo').textContent = 'SUPP/26-27/0097';
+      document.getElementById('customerName').textContent = 'Maruti Suzuki India Limited';
+      document.getElementById('shippingAddress').textContent = 'Plot 1, Nelson Mandela Marg, Vasant Kunj, New Delhi';
+      document.getElementById('linesBody').innerHTML = `
+        <tr>
+          <td>ITM-1001</td>
+          <td>Brake Assembly Unit</td>
+          <td>UNIT-1</td>
+          <td>BIN-A01</td>
+          <td class="num">25</td>
+        </tr>
+      `;
+    }
+  </script>
+</body>
+</html>
